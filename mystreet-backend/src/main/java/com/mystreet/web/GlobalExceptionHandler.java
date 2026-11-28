@@ -1,6 +1,7 @@
 package com.mystreet.web;
 
 import com.mystreet.dto.ApiError;
+import com.mystreet.exception.BadRequestException;
 import com.mystreet.exception.ConflictException;
 import com.mystreet.exception.ResourceNotFoundException;
 import java.time.Instant;
@@ -30,6 +31,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiError> conflict(ConflictException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> badRequest(BadRequestException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), null);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
