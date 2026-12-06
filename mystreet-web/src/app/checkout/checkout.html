@@ -1,0 +1,40 @@
+<h2>Checkout</h2>
+
+@if (cart.cartItems().length === 0) {
+  <p>Tu carrito está vacío.</p>
+  <a routerLink="/">Ver catálogo</a>
+} @else {
+  <h3>Resumen</h3>
+  <ul class="summary">
+    @for (item of cart.cartItems(); track item.productId + '-' + item.size) {
+      <li>
+        <span>{{ item.name }} · Talla {{ item.size }} × {{ item.quantity }}</span>
+        <span>{{ item.price * item.quantity | currency }}</span>
+      </li>
+    }
+  </ul>
+  <p class="total"><strong>Total estimado:</strong> {{ cart.total() | currency }}</p>
+  <p class="hint">El total final lo confirma el servidor al crear el pedido.</p>
+
+  <form [formGroup]="form" (ngSubmit)="placeOrder()">
+    <fieldset>
+      <legend>Método de pago (simulado)</legend>
+      @for (option of paymentOptions; track option[0]) {
+        <label>
+          <input type="radio" formControlName="paymentMethod" [value]="option[0]" />
+          {{ option[1] }}
+        </label>
+      }
+    </fieldset>
+    <p class="hint">No se realiza ningún cargo real.</p>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+      <a routerLink="/cart">Volver al carrito</a>
+    }
+
+    <button type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Procesando...' : 'Confirmar pedido' }}
+    </button>
+  </form>
+}

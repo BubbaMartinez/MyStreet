@@ -1,2 +1,22 @@
 <h2>Mis pedidos</h2>
-<p>Próximamente: aquí verás el historial de tus pedidos.</p>
+
+@if (loading()) {
+  <p>Cargando pedidos...</p>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else if (orders().length === 0) {
+  <p>Todavía no tienes pedidos.</p>
+  <a routerLink="/">Ir al catálogo</a>
+} @else {
+  <ul class="orders">
+    @for (o of orders(); track o.id) {
+      <li>
+        <a [routerLink]="['/orders', o.id]">Pedido {{ o.id.slice(0, 8) }}</a>
+        <span>{{ o.createdAt | date: 'medium' }}</span>
+        <span>{{ paymentLabels[o.paymentMethod] ?? o.paymentMethod }}</span>
+        <span>{{ o.status }}</span>
+        <strong>{{ o.total | currency }}</strong>
+      </li>
+    }
+  </ul>
+}

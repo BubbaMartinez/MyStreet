@@ -3,11 +3,13 @@ package com.mystreet.service;
 import com.mystreet.domain.Product;
 import com.mystreet.dto.ProductRequest;
 import com.mystreet.dto.ProductResponse;
+import com.mystreet.exception.ConflictException;
 import com.mystreet.exception.ResourceNotFoundException;
 import com.mystreet.repository.ProductRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,9 +54,20 @@ public class ProductService {
         return ProductResponse.from(repository.save(product));
     }
 
+    /**
+     * Un producto que ya forma parte de algún pedido no se puede borrar: el historial de pedidos
+     * debe conservar sus líneas. Se fuerza el flush para detectar la violación de la clave foránea
+     * aquí y responder 409 en lugar de un error genérico.
+     */
     @Transactional
     public void delete(UUID id) {
-        repository.delete(find(id));
+        Product product = find(id);
+        try {
+            repository.delete(product);
+            repository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ConflictException("Product is part of existing orders and cannot be deleted");
+        }
     }
 
     private Product find(UUID id) {
