@@ -1,2 +1,42 @@
 <h2>Panel de administración</h2>
-<p>Próximamente: gestión del catálogo (crear, editar y eliminar productos).</p>
+
+<a routerLink="/admin/products/new" class="button">+ Nuevo producto</a>
+
+@if (message()) {
+  <p class="notice" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="form-error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p>Cargando productos...</p>
+} @else {
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Marca</th>
+        <th>Precio</th>
+        <th>Stock</th>
+        <th>Tallas</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of products(); track p.id) {
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>{{ p.brand }}</td>
+          <td>{{ p.price | currency }}</td>
+          <td>{{ p.stockQty }}</td>
+          <td>{{ p.sizes.join(', ') }}</td>
+          <td class="actions">
+            <a [routerLink]="['/admin/products', p.id, 'edit']">Editar</a>
+            <button type="button" (click)="remove(p)">Eliminar</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

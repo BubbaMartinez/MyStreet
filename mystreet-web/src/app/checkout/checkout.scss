@@ -1,0 +1,31 @@
+.summary {
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #ddd;
+  }
+}
+
+.total {
+  text-align: right;
+}
+
+.hint {
+  color: #666;
+  font-size: 0.875rem;
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.form-error {
+  color: #b00020;
+}

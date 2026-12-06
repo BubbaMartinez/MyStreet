@@ -1,6 +1,6 @@
 # MyStreeT (Foundation) — Sneaker Shopping Web Application
 
-> **Estado del documento:** Sprint 2 completado (autenticación con JWT y carrito de invitado).
+> **Estado del documento:** Sprint 3 completado (pedidos, checkout y panel de administración), con la colección de Postman ejecutada sin fallos (ver sección 7).
 > Los comandos y el registro de prompts se actualizan al cierre de cada sprint.
 
 ## 1. Descripción del proyecto
@@ -81,8 +81,16 @@ MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra f
 
 ### 3.8 Guards de Angular frente a la seguridad real
 
-- **Decisión:** `authGuard` y `adminGuard` controlan el acceso a rutas del frontend (`/orders`, `/admin`) y redirigen a `/login` conservando la ruta de retorno.
+- **Decisión:** `authGuard` y `adminGuard` controlan el acceso a rutas del frontend (`/checkout`, `/orders`, `/admin`) y redirigen a `/login` conservando la ruta de retorno.
 - **Límite:** los guards mejoran la experiencia, pero no son un control de seguridad: el contenido de `localStorage` puede editarse en el navegador. La protección real está en el backend, que exige un JWT válido y el rol `ADMIN` en las operaciones de escritura sobre productos (403 en caso contrario).
+
+### 3.9 Pedidos, precios del servidor y control de stock
+
+- **Decisión:** `POST /api/orders` recibe solo producto, talla y cantidad. El servidor valida que el producto exista y que la talla se ofrezca, toma el precio del catálogo, calcula el total y crea el pedido (`PLACED`) en una única transacción.
+- **Stock sin sobreventa:** el descuento es una sola sentencia SQL condicional (`UPDATE ... SET stock = stock - :n WHERE id = :id AND stock >= :n`). Si afecta 0 filas, la API responde 409. Al ser atómica, dos pedidos simultáneos no pueden vender la misma última unidad, y no depende de cómo cada motor (H2 o PostgreSQL) relea filas bloqueadas. Los productos se descuentan siempre ordenados por id para evitar bloqueos cruzados, y si cualquier línea falla se deshace todo el pedido.
+- **Privacidad:** cada pedido solo es visible para su dueño; consultar el de otro usuario responde 404 como si no existiera.
+- **Historial íntegro:** un producto que ya forma parte de algún pedido no puede eliminarse (409); para retirarlo del catálogo se pone su stock en 0.
+- **Trade-offs:** el stock es por producto y no por talla; no hay cancelación de pedidos, pagos reales ni transiciones de estado (solo `PLACED`), todo ello fuera del alcance Foundation.
 
 ## 4. Estructura del repositorio
 
@@ -103,15 +111,18 @@ MyStreet/
 │       ├── guards/        # authGuard y adminGuard
 │       ├── interceptors/  # authInterceptor (adjunta el JWT)
 │       ├── models/        # Interfaces TypeScript
-│       ├── services/      # ProductService, AuthService, CartService
-│       ├── product-list/  # Catálogo con filtros por marca y talla
+│       ├── services/      # ProductService, AuthService, CartService, OrderService
+│       ├── pages/product-list/ # Catálogo con filtros por marca y talla
 │       ├── product-detail/# Detalle de producto y "Agregar al carrito"
 │       ├── cart/          # Página del carrito
+│       ├── checkout/      # Checkout con pago simulado
+│       ├── order-detail/  # Detalle / confirmación de un pedido
+│       ├── orders/        # "Mis pedidos"
 │       ├── login/         # Inicio de sesión (Reactive Forms)
 │       ├── register/      # Registro (Reactive Forms)
-│       ├── orders/        # Provisional: "Mis pedidos" (Sprint 3)
-│       └── admin-panel/   # Provisional: panel de administración (Sprint 3)
-├── postman/               # Colección de Postman exportada (Sprint 3)
+│       ├── admin-panel/   # Panel de administración: tabla de productos
+│       └── product-form/  # Alta y edición de productos (Reactive Forms)
+├── postman/               # Colección de Postman (27 solicitudes con pruebas automáticas)
 ├── .vscode/tasks.json     # Tareas de arranque: backend, frontend y "dev: all"
 └── README.md
 ```
@@ -177,14 +188,23 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | Products | `GET /api/products/{id}` | Pública | Devuelve el detalle de un producto. | ✅ Sprint 1 |
 | Products | `POST /api/products` | JWT + `isAdmin` | Crea un producto nuevo. | ✅ Sprint 2 (solo admin) |
 | Products | `PUT /api/products/{id}` | JWT + `isAdmin` | Actualiza un producto existente. | ✅ Sprint 2 (solo admin) |
-| Products | `DELETE /api/products/{id}` | JWT + `isAdmin` | Elimina un producto. | ✅ Sprint 2 (solo admin) |
-| Orders | `POST /api/orders` | JWT (User) | Crea un pedido con estado `PLACED` y decrementa stock. | Sprint 3 |
-| Orders | `GET /api/orders/mine` | JWT (User) | Lista los pedidos del usuario autenticado. | Sprint 3 |
-| Orders | `GET /api/orders/{id}` | JWT (User) | Muestra el detalle de un pedido específico. | Sprint 3 |
+| Products | `DELETE /api/products/{id}` | JWT + `isAdmin` | Elimina un producto (409 si ya forma parte de pedidos). | ✅ Sprint 2 (solo admin) |
+| Orders | `POST /api/orders` | JWT (User) | Crea un pedido `PLACED` con precios del servidor y decrementa stock de forma atómica (409 si no alcanza). | ✅ Sprint 3 |
+| Orders | `GET /api/orders/mine` | JWT (User) | Lista los pedidos del usuario autenticado, del más reciente al más antiguo. | ✅ Sprint 3 |
+| Orders | `GET /api/orders/{id}` | JWT (User) | Muestra el detalle de un pedido propio (el de otro usuario responde 404). | ✅ Sprint 3 |
 
 > Las operaciones de escritura sobre productos exigen un JWT de administrador: sin token responden 401 y con un usuario normal responden 403.
 
-**Formato de errores:** las respuestas de error son JSON con `timestamp`, `status`, `error`, `message` y, en validaciones, `fieldErrors` por campo. Códigos usados: 400 (validación), 401 (sin credenciales válidas), 403 (sin permisos), 404 (no encontrado) y 409 (correo ya registrado).
+**Formato de errores:** las respuestas de error son JSON con `timestamp`, `status`, `error`, `message` y, en validaciones, `fieldErrors` por campo. Códigos usados: 400 (validación), 401 (sin credenciales válidas), 403 (sin permisos), 404 (no encontrado) y 409 (correo ya registrado, stock insuficiente o producto con pedidos).
+
+**Ejemplo de pedido** (`POST /api/orders`; `paymentMethod` acepta `CASH_ON_DELIVERY` o `MOCK_UPI`):
+
+```json
+{
+  "paymentMethod": "CASH_ON_DELIVERY",
+  "items": [{ "productId": "<uuid>", "size": "9", "quantity": 2 }]
+}
+```
 
 ### Rutas del frontend
 
@@ -194,14 +214,17 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | `/products/:id` | Pública | Detalle de producto y botón "Agregar al carrito". |
 | `/cart` | Pública | Carrito de compras (invitado o con sesión). |
 | `/login`, `/register` | Pública | Inicio de sesión y registro. |
-| `/orders` | `authGuard` | Provisional: "Mis pedidos" (Sprint 3). |
-| `/admin` | `adminGuard` | Provisional: panel de administración (Sprint 3). |
+| `/checkout` | `authGuard` | Resumen del carrito y confirmación del pedido con pago simulado. |
+| `/orders` | `authGuard` | "Mis pedidos". |
+| `/orders/:id` | `authGuard` | Detalle y confirmación de un pedido. |
+| `/admin` | `adminGuard` | Panel de administración: tabla de productos con editar y eliminar. |
+| `/admin/products/new`, `/admin/products/:id/edit` | `adminGuard` | Formulario de alta y edición de productos. |
 
 ## 7. Pruebas, rendimiento y calidad
 
-- **Pruebas unitarias backend:** JUnit 5 + Mockito sobre la capa de servicios (objetivo ≥ 60 % de cobertura a nivel de método). Ejecución: `mvn test`. El reporte de cobertura de JaCoCo se genera en `target/site/jacoco`. Estado actual: 10 pruebas en verde (productos y autenticación). Cobertura medida: 92% _completar tras ejecutar `mvn test`_.
-- **Pruebas manuales y de API:** Swagger UI y colección de Postman en `/postman` (Sprint 3). En el Sprint 2 se verificó manualmente la matriz de seguridad: catálogo público (200), escritura sin token (401), con usuario normal (403) y con administrador (201).
-- **Concurrencia y SLAs locales:** prueba de 5–10 peticiones concurrentes (Postman Runner o múltiples pestañas), verificando < 1 s en llamadas API y < 5 s en la carga inicial en `localhost`.
+- **Pruebas backend:** JUnit 5 + Mockito sobre la capa de servicios, pruebas de seguridad JWT y pruebas de integración de la API con MockMvc y H2 (incluye una prueba de concurrencia de pedidos). Ejecución: `mvn test`. Estado actual: 55 pruebas en verde. Cobertura medida con JaCoCo (`target/site/jacoco`) sobre 52 pruebas: 97 % de instrucciones, 86 % de ramas y 95 % de métodos (139 de 147), por encima del objetivo del 60 %.
+- **Pruebas manuales y de API:** Swagger UI y la colección de Postman en `/postman` (27 solicitudes con comprobaciones automáticas: catálogo, autenticación, administración, pedidos y reglas de negocio). **Ejecutada con Newman** (el ejecutor de línea de comandos de Postman: `npx newman run postman/MyStreeT.postman_collection.json`) contra el backend en perfil `dev`: 27 solicitudes y 70 aserciones, 0 fallos, con un tiempo de respuesta medio de 22 ms (máximo 85 ms). También puede importarse en Postman y correrse con Collection Runner. La misma matriz de seguridad y de pedidos ya está automatizada en la suite de integración del backend, y el flujo completo de compra y administración se verificó manualmente en el navegador.
+- **Concurrencia y SLAs locales:** `OrderConcurrencyTest` lanza 10 pedidos simultáneos de 1 unidad sobre un producto con 5 en stock y verifica que se aceptan exactamente 5, se rechazan 5 (409) y el stock final es 0. El SLA de < 1 s por llamada API lo comprueba cada solicitud de la colección: en la última ejecución el tiempo máximo fue de 85 ms. La carga inicial < 5 s en `localhost` se comprueba manualmente.
 - **Flujo Git:** rama `main` estable, desarrollo en ramas `feature/*` y revisión mediante Pull Requests.
 
 ## 8. Plan por sprints
@@ -210,7 +233,7 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 |---|---|---|
 | **Sprint 1** | Proyecto Spring Boot, entidades JPA, CRUD de productos con filtros y seed; catálogo Angular conectado a la API con filtros por marca y talla, "Limpiar filtros" y detalle de producto. | ✅ Completado |
 | **Sprint 2** | Registro y login con JWT y BCrypt, `isAdmin`, interceptor y guards, `CartService` en `localStorage` con página de carrito, validación de entradas y protección de endpoints de administración. | ✅ Completado |
-| **Sprint 3** | `POST /api/orders` con decremento de stock, `GET /api/orders/mine`, checkout con pago simulado, panel admin, colección Postman, pruebas ≥ 60 % y README final. | Pendiente |
+| **Sprint 3** | `POST /api/orders` con decremento de stock, `GET /api/orders/mine`, checkout con pago simulado, panel admin, colección Postman, pruebas ≥ 60 % y README final. | ✅ Completado |
 
 ## 9. Registro de uso de IA generativa (prompts)
 
@@ -221,4 +244,4 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | Fase 0 | Gemini | Planificación y documentación | Creación del plan de actividades paso a paso y borrador inicial del README acoplado a Angular y JWT. |
 | Sprint 1 | Claude | Backend, frontend y documentación | Revisión del README y ajuste del stack; scaffold del backend Spring Boot (entidades, CRUD de productos, seed, pruebas unitarias); conexión del catálogo Angular a la API, filtros por marca y talla, detalle de producto; configuración del monorepo en VS Code; primer commit y actualización de este README. |
 | Sprint 2 | Claude | Backend, frontend y pruebas | Diseño e implementación de la autenticación JWT con Spring Security (registro, login, filtro y reglas por rol), pruebas unitarias con Mockito, y en Angular `AuthService`, interceptor, login y registro con Reactive Forms, guards, barra de navegación y `CartService` con página de carrito; apoyo para diagnosticar errores de pruebas y de ejecución. |
-| Sprint 3 | (Por completar) | (Por completar) | (Por completar) |
+| Sprint 3 | Claude | Backend, frontend, pruebas y documentación | Pedidos en el backend con precios del servidor y descuento atómico de stock, regla de borrado de productos con pedidos, pruebas unitarias, de integración y de concurrencia; en Angular, checkout, detalle y lista de pedidos, y panel de administración con formulario de alta y edición; colección de Postman; análisis de la cobertura de JaCoCo; apoyo para diagnosticar errores de compilación, de Git y de ejecución. |
