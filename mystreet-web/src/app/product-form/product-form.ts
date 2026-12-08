@@ -94,7 +94,7 @@ export class ProductForm implements OnInit {
       price: raw.price,
       imageUrl:
         raw.imageUrl.trim() ||
-        'https://placehold.co/600x400?text=' + encodeURIComponent(raw.name.trim()),
+       'https://placehold.co/600x750/ECEEF2/182233/png?text=' + encodeURIComponent(raw.name.trim()),
       sizes: parseSizes(raw.sizes),
       stockQty: raw.stockQty,
     };

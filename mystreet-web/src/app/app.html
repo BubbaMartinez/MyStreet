@@ -1,19 +1,31 @@
 <header class="navbar">
- <a routerLink="/cart" class="cart" aria-label="Ver carrito">🛒 {{ cart.count() }}</a>
+  <a routerLink="/" class="brand">MyStreeT</a>
 
-  <nav>
-    <a routerLink="/">Catálogo</a>
-    <span class="cart" aria-label="Artículos en el carrito">🛒 {{ cart.count() }}</span>
+  <nav aria-label="Principal">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Catálogo</a>
+
     @if (auth.isLoggedIn()) {
-      <a routerLink="/orders">Mis pedidos</a>
+      <a routerLink="/orders" routerLinkActive="active">Mis pedidos</a>
       @if (auth.isAdmin()) {
-        <a routerLink="/admin">Admin</a>
+        <a routerLink="/admin" routerLinkActive="active">Administración</a>
       }
+    }
+
+    <a routerLink="/cart" class="cart" aria-label="Carrito, {{ cart.count() }} artículos">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 8h12l-1 12H7L6 8z" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+      </svg>
+      <span class="cart-count" [class.cart-count--empty]="cart.count() === 0">{{ cart.count() }}</span>
+    </a>
+
+    @if (auth.isLoggedIn()) {
       <span class="user">{{ auth.user()?.fullName }}</span>
       <button type="button" (click)="auth.logout()">Cerrar sesión</button>
     } @else {
-      <a routerLink="/login">Entrar</a>
-      <a routerLink="/register">Registrarse</a>
+      <a routerLink="/login" routerLinkActive="active">Entrar</a>
+      <a routerLink="/register" class="button">Crear cuenta</a>
     }
   </nav>
 </header>

@@ -52,7 +52,7 @@ public class DataSeeder implements CommandLineRunner {
         p.setBrand(brand);
         p.setDescription(name + " by " + brand);
         p.setPrice(new BigDecimal(price));
-        p.setImageUrl("https://placehold.co/600x400?text=" + name.replace(' ', '+'));
+        p.setImageUrl("https://placehold.co/600x750/ECEEF2/182233/png?text=" + name.replace(' ', '+'));
         p.setSizes(Set.of(sizes));
         p.setStockQty(stock);
         return p;

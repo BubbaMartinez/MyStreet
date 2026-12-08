@@ -1,39 +1,63 @@
-<label for="brand">Marca</label>
-<select id="brand" [value]="selectedBrand()" (change)="onBrandChange($event)">
-  <option value="">Todas</option>
-  @for (b of brands(); track b) {
-    <option [value]="b">{{ b }}</option>
+<header class="page-head">
+  <h1>Zapatillas</h1>
+  @if (brands().length) {
+    <p class="lede">{{ brands().join(', ') }}</p>
   }
-</select>
+</header>
 
-<label for="size">Talla</label>
-<select id="size" [value]="selectedSize()" (change)="onSizeChange($event)">
-  <option value="">Todas</option>
-  @for (s of sizes(); track s) {
-    <option [value]="s">{{ s }}</option>
+<div class="toolbar">
+  <div class="field">
+    <label for="brand">Marca</label>
+    <select id="brand" [value]="selectedBrand()" (change)="onBrandChange($event)">
+      <option value="">Todas</option>
+      @for (b of brands(); track b) {
+        <option [value]="b">{{ b }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="size">Talla</label>
+    <select id="size" [value]="selectedSize()" (change)="onSizeChange($event)">
+      <option value="">Todas</option>
+      @for (s of sizes(); track s) {
+        <option [value]="s">{{ s }}</option>
+      }
+    </select>
+  </div>
+
+  @if (selectedBrand() || selectedSize()) {
+    <button type="button" (click)="clearFilters()">Limpiar filtros</button>
   }
-</select>
 
-@if (selectedBrand() || selectedSize()) {
-  <button type="button" (click)="clearFilters()">Limpiar filtros</button>
-}
+  @if (!loading() && !error()) {
+    <p class="count">{{ products().length === 1 ? '1 modelo' : products().length + ' modelos' }}</p>
+  }
+</div>
+
 @if (loading()) {
   <p>Cargando catálogo...</p>
 } @else if (error()) {
-  <p>{{ error() }}</p>
+  <p class="form-error" role="alert">{{ error() }}</p>
+} @else if (products().length === 0) {
+  <p>No hay modelos para esa combinación. Prueba con otra marca o talla.</p>
 } @else {
-<div class="grid">
-@if (products().length === 0) {
-  <p>No hay productos para esa marca.</p>
+  <div class="grid">
+    @for (p of products(); track p.id) {
+      <article class="card">
+        <div class="media">
+          <img [src]="p.imageUrl" [alt]="p.name" loading="lazy" />
+          @if (p.stockQty === 0) {
+            <span class="tag">Agotado</span>
+          } @else if (p.stockQty <= 5) {
+            <span class="tag tag-low">Quedan {{ p.stockQty }}</span>
+          }
+        </div>
+        <h3><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h3>
+        <p class="brand">{{ p.brand }}</p>
+        <p class="price">{{ p.price | currency }}</p>
+        <p class="sizes">Tallas {{ p.sizes.join(', ') }}</p>
+      </article>
+    }
+  </div>
 }
-  @for (p of products(); track p.id) {
-    <h3><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h3>
-    <article class="card">
-      <img [src]="p.imageUrl" [alt]="p.name" />
-      <h3>{{ p.name }}</h3>
-      <p>{{ p.brand }}</p>
-      <p>{{ p.price | currency }}</p>
-      <p>Tallas: {{ p.sizes.join(', ') }}</p>
-    </article>
-  }
-</div>}
