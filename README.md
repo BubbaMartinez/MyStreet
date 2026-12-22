@@ -1,11 +1,11 @@
 # MyStreeT (Foundation) — Sneaker Shopping Web Application
 
-> **Estado del documento:** Sprint 3 completado (pedidos, checkout y panel de administración), con la colección de Postman ejecutada sin fallos (ver sección 7).
-> Los comandos y el registro de prompts se actualizan al cierre de cada sprint.
+> **Versión de entrega:** `v1.0.0`. Los tres sprints están completados y la interfaz tiene su diseño final (ver secciones 3.10 y 8).
+> Los hitos anteriores se conservan en las etiquetas `sprint-2` y `sprint-3`.
 
 ## 1. Descripción del proyecto
 
-MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra fundamentos sólidos de desarrollo web: catálogo de productos con filtros, detalle de producto, carrito de compras persistente, flujo de checkout con pago simulado y un panel administrativo sencillo para la gestión del catálogo (CRUD).
+MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra fundamentos sólidos de desarrollo web: catálogo de productos con búsqueda y filtros, detalle de producto, carrito de compras persistente, flujo de checkout con pago simulado y un panel administrativo sencillo para la gestión del catálogo (CRUD).
 
 **Alcance deliberadamente simple (Foundation):**
 
@@ -23,6 +23,7 @@ MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra f
 | Autenticación | JWT stateless (Bearer) | Emisión y verificación de tokens firmados con claims de usuario e indicador `isAdmin`. |
 | Estado del carrito | `localStorage` + `CartService` | Persistencia local en el navegador con actualización reactiva de totales. |
 | Documentación y pruebas | Swagger/OpenAPI (springdoc), Postman, JUnit 5 + Mockito, JaCoCo | Contratos API documentados, colección Postman y pruebas unitarias backend (≥ 60 % de cobertura a nivel de método). |
+| Calidad del frontend | ESLint con angular-eslint | Análisis estático de TypeScript y plantillas (`npm run lint`). |
 
 ## 3. Decisiones de arquitectura y trade-offs
 
@@ -77,6 +78,7 @@ MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra f
 
 - **Decisión:** los filtros opcionales `?brand=&size=` se construyen con `Specification`, combinando solo los criterios recibidos.
 - **Ventaja:** evita consultas con parámetros nulos y permite añadir filtros nuevos sin multiplicar métodos de repositorio.
+- **Uso en el frontend:** el catálogo se pide completo una vez y Angular combina en el navegador la búsqueda, las marcas (una o varias) y la talla. Con un catálogo grande convendría paginar y llevar esos criterios a la API.
 - **Trade-off:** es más abstracto que una consulta JPQL fija, y la búsqueda por talla depende de una colección de elementos (`product_sizes`).
 
 ### 3.8 Guards de Angular frente a la seguridad real
@@ -91,6 +93,16 @@ MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra f
 - **Privacidad:** cada pedido solo es visible para su dueño; consultar el de otro usuario responde 404 como si no existiera.
 - **Historial íntegro:** un producto que ya forma parte de algún pedido no puede eliminarse (409); para retirarlo del catálogo se pone su stock en 0.
 - **Trade-offs:** el stock es por producto y no por talla; no hay cancelación de pedidos, pagos reales ni transiciones de estado (solo `PLACED`), todo ello fuera del alcance Foundation.
+
+### 3.10 Diseño de la interfaz: cada producto es una caja
+
+- **Decisión:** la tienda es blanca y neutra, y el color lo ponen las cajas de zapatillas. Cada producto se muestra como una caja con su etiqueta (marca, modelo, precio y tallas), dibujada con CSS en el componente `ShoeBox`.
+- **Implementación:**
+  - `boxColor()` asigna siempre el mismo color a la misma marca a partir de su nombre, también a las marcas nuevas que se creen desde el panel.
+  - Si el producto tiene foto, se muestra en la cara de la caja; si no la tiene, no carga o es una imagen de relleno de `placehold.co`, queda el color de la marca.
+  - Los colores, tipografías y medidas comunes son variables CSS en `src/styles.scss`. Las fuentes (Sofia Sans) se instalan con npm, sin depender de Google Fonts.
+- **Accesibilidad:** foco visible, enlace para saltar al contenido, controles con nombre accesible y respeto por `prefers-reduced-motion`.
+- **Trade-offs:** la paleta tiene 8 colores, así que con más de 8 marcas se repiten (y con menos pueden coincidir dos). Por eso la etiqueta siempre muestra también el nombre de la marca.
 
 ## 4. Estructura del repositorio
 
@@ -107,13 +119,16 @@ MyStreet/
 │       ├── service/       # Lógica de negocio
 │       └── web/           # Controllers y manejo global de errores
 ├── mystreet-web/          # Proyecto Angular
+│   ├── public/            # Logo e icono de la pestaña
+│   ├── src/styles.scss    # Sistema de diseño: variables y estilos globales
 │   └── src/app/
 │       ├── guards/        # authGuard y adminGuard
 │       ├── interceptors/  # authInterceptor (adjunta el JWT)
 │       ├── models/        # Interfaces TypeScript
 │       ├── services/      # ProductService, AuthService, CartService, OrderService
-│       ├── pages/product-list/ # Catálogo con filtros por marca y talla
+│       ├── pages/product-list/ # Catálogo con búsqueda y filtros por marca y talla
 │       ├── product-detail/# Detalle de producto y "Agregar al carrito"
+│       ├── shoe-box/      # Caja con etiqueta: representa a cada producto y su marca
 │       ├── cart/          # Página del carrito
 │       ├── checkout/      # Checkout con pago simulado
 │       ├── order-detail/  # Detalle / confirmación de un pedido
@@ -154,7 +169,7 @@ MyStreet/
 
 3. **Seed de datos:** se carga automáticamente al arrancar (es idempotente):
    - Administrador de desarrollo: `admin@mystreet.com` / `Admin123!` (`is_admin = true`).
-   - 8 sneakers iniciales con imágenes de relleno (`placehold.co`).
+   - 8 sneakers iniciales con imágenes de relleno (`placehold.co`), que la interfaz sustituye por la caja del color de la marca.
 
    > ⚠️ La contraseña del administrador es **solo para desarrollo**. No debe reutilizarse ni desplegarse tal cual.
 
@@ -210,7 +225,7 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 
 | Ruta | Acceso | Descripción |
 |---|---|---|
-| `/` | Pública | Catálogo con filtros por marca y talla. |
+| `/` | Pública | Catálogo con búsqueda, filtro por una o varias marcas y por talla. |
 | `/products/:id` | Pública | Detalle de producto y botón "Agregar al carrito". |
 | `/cart` | Pública | Carrito de compras (invitado o con sesión). |
 | `/login`, `/register` | Pública | Inicio de sesión y registro. |
@@ -225,7 +240,9 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 - **Pruebas backend:** JUnit 5 + Mockito sobre la capa de servicios, pruebas de seguridad JWT y pruebas de integración de la API con MockMvc y H2 (incluye una prueba de concurrencia de pedidos). Ejecución: `mvn test`. Estado actual: 55 pruebas en verde. Cobertura medida con JaCoCo (`target/site/jacoco`) sobre 52 pruebas: 97 % de instrucciones, 86 % de ramas y 95 % de métodos (139 de 147), por encima del objetivo del 60 %.
 - **Pruebas manuales y de API:** Swagger UI y la colección de Postman en `/postman` (27 solicitudes con comprobaciones automáticas: catálogo, autenticación, administración, pedidos y reglas de negocio). **Ejecutada con Newman** (el ejecutor de línea de comandos de Postman: `npx newman run postman/MyStreeT.postman_collection.json`) contra el backend en perfil `dev`: 27 solicitudes y 70 aserciones, 0 fallos, con un tiempo de respuesta medio de 22 ms (máximo 85 ms). También puede importarse en Postman y correrse con Collection Runner. La misma matriz de seguridad y de pedidos ya está automatizada en la suite de integración del backend, y el flujo completo de compra y administración se verificó manualmente en el navegador.
 - **Concurrencia y SLAs locales:** `OrderConcurrencyTest` lanza 10 pedidos simultáneos de 1 unidad sobre un producto con 5 en stock y verifica que se aceptan exactamente 5, se rechazan 5 (409) y el stock final es 0. El SLA de < 1 s por llamada API lo comprueba cada solicitud de la colección: en la última ejecución el tiempo máximo fue de 85 ms. La carga inicial < 5 s en `localhost` se comprueba manualmente.
-- **Flujo Git:** rama `main` estable, desarrollo en ramas `feature/*` y revisión mediante Pull Requests.
+- **Frontend:** `npm run lint` y `npm run build` terminan sin errores. La búsqueda y los filtros se comprobaron en un navegador automatizado, en tamaños de escritorio y móvil y con respuestas simuladas de la API: selección y deselección de varias marcas, combinación con talla y texto, y limpieza de filtros.
+- **Limitación conocida:** `ng test` no compila todavía, porque varios `.spec.ts` generados por Angular CLI importan nombres que ya no existen (por ejemplo, `Auth` en lugar de `AuthService`).
+- **Flujo Git:** rama `main` estable, desarrollo en ramas `feature/*`, revisión mediante Pull Requests y etiquetas para los hitos (`sprint-2`, `sprint-3` y `v1.0.0`).
 
 ## 8. Plan por sprints
 
@@ -234,10 +251,9 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | **Sprint 1** | Proyecto Spring Boot, entidades JPA, CRUD de productos con filtros y seed; catálogo Angular conectado a la API con filtros por marca y talla, "Limpiar filtros" y detalle de producto. | ✅ Completado |
 | **Sprint 2** | Registro y login con JWT y BCrypt, `isAdmin`, interceptor y guards, `CartService` en `localStorage` con página de carrito, validación de entradas y protección de endpoints de administración. | ✅ Completado |
 | **Sprint 3** | `POST /api/orders` con decremento de stock, `GET /api/orders/mine`, checkout con pago simulado, panel admin, colección Postman, pruebas ≥ 60 % y README final. | ✅ Completado |
+| **Cierre (`v1.0.0`)** | ESLint, diseño final de la interfaz con cajas por marca, búsqueda y selección de varias marcas en el catálogo, logo en todas las páginas y documentación de entrega. | ✅ Completado |
 
 ## 9. Registro de uso de IA generativa (prompts)
-
-*Completar conforme avancen los sprints (10 % de la rúbrica de evaluación).*
 
 | Fase / Sprint | Herramienta | Propósito | Resumen del prompt utilizado |
 |---|---|---|---|
@@ -245,3 +261,4 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | Sprint 1 | Claude | Backend, frontend y documentación | Revisión del README y ajuste del stack; scaffold del backend Spring Boot (entidades, CRUD de productos, seed, pruebas unitarias); conexión del catálogo Angular a la API, filtros por marca y talla, detalle de producto; configuración del monorepo en VS Code; primer commit y actualización de este README. |
 | Sprint 2 | Claude | Backend, frontend y pruebas | Diseño e implementación de la autenticación JWT con Spring Security (registro, login, filtro y reglas por rol), pruebas unitarias con Mockito, y en Angular `AuthService`, interceptor, login y registro con Reactive Forms, guards, barra de navegación y `CartService` con página de carrito; apoyo para diagnosticar errores de pruebas y de ejecución. |
 | Sprint 3 | Claude | Backend, frontend, pruebas y documentación | Pedidos en el backend con precios del servidor y descuento atómico de stock, regla de borrado de productos con pedidos, pruebas unitarias, de integración y de concurrencia; en Angular, checkout, detalle y lista de pedidos, y panel de administración con formulario de alta y edición; colección de Postman; análisis de la cobertura de JaCoCo; apoyo para diagnosticar errores de compilación, de Git y de ejecución. |
+| Cierre | Claude | Frontend y documentación | Rediseño de todas las pantallas con el skill `frontend-design` (concepto de caja de zapatillas y color por marca); a partir de la revisión del resultado: marcas en lugar de tallas como selector principal, selección múltiple, barra de búsqueda, unificación de tamaños e integración del logo; comprobaciones en navegador, actualización del README y preparación de la versión de entrega. |

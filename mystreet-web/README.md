@@ -1,59 +1,32 @@
-# MystreetWeb
+# MyStreeT: frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Aplicación Angular 22 de MyStreeT. La descripción completa del proyecto, la API y las decisiones de diseño están en el [README principal](../README.md).
 
-## Development server
+## Puesta en marcha
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Necesita el backend en `http://localhost:8080` (la URL se configura en `src/environments/`).
 
 ```bash
-ng generate component component-name
+npm install
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+La aplicación queda en `http://localhost:4200`.
 
-```bash
-ng generate --help
-```
+## Comandos
 
-## Building
+| Comando | Qué hace |
+|---|---|
+| `npm start` | Servidor de desarrollo con recarga automática. |
+| `npm run build` | Compilación de producción en `dist/`. |
+| `npm run lint` | Análisis estático con ESLint. |
+| `npm test` | Pruebas con Vitest. Todavía no compilan; ver la sección 7 del README principal. |
 
-To build the project run:
+## Dónde cambiar el diseño
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+| Qué | Dónde |
+|---|---|
+| Colores, tipografías y medidas comunes | Variables al inicio de `src/styles.scss` |
+| Colores de las cajas por marca | `src/app/shoe-box/box-color.ts` |
+| Caja y etiqueta de producto | `src/app/shoe-box/` |
+| Logo e icono de la pestaña | `public/logo.webp` y `public/favicon.ico` |
