@@ -1,63 +1,94 @@
 <header class="page-head">
-  <h1>Zapatillas</h1>
-  @if (brands().length) {
-    <p class="lede">{{ brands().join(', ') }}</p>
-  }
+  <h1 id="brand-title">Elige tus marcas</h1>
+
+  <search>
+    <label for="search" class="visually-hidden">Buscar por modelo o marca</label>
+    <input
+      id="search"
+      type="search"
+      placeholder="Buscar modelo o marca"
+      autocomplete="off"
+      [value]="query()"
+      (input)="onSearch($event)"
+    />
+  </search>
 </header>
 
-<div class="toolbar">
-  <div class="field">
-    <label for="brand">Marca</label>
-    <select id="brand" [value]="selectedBrand()" (change)="onBrandChange($event)">
-      <option value="">Todas</option>
-      @for (b of brands(); track b) {
-        <option [value]="b">{{ b }}</option>
-      }
-    </select>
-  </div>
-
-  <div class="field">
-    <label for="size">Talla</label>
-    <select id="size" [value]="selectedSize()" (change)="onSizeChange($event)">
-      <option value="">Todas</option>
-      @for (s of sizes(); track s) {
-        <option [value]="s">{{ s }}</option>
-      }
-    </select>
-  </div>
-
-  @if (selectedBrand() || selectedSize()) {
-    <button type="button" (click)="clearFilters()">Limpiar filtros</button>
-  }
-
-  @if (!loading() && !error()) {
-    <p class="count">{{ products().length === 1 ? '1 modelo' : products().length + ' modelos' }}</p>
-  }
-</div>
-
-@if (loading()) {
-  <p>Cargando catálogo...</p>
-} @else if (error()) {
-  <p class="form-error" role="alert">{{ error() }}</p>
-} @else if (products().length === 0) {
-  <p>No hay modelos para esa combinación. Prueba con otra marca o talla.</p>
-} @else {
-  <div class="grid">
-    @for (p of products(); track p.id) {
-      <article class="card">
-        <div class="media">
-          <img [src]="p.imageUrl" [alt]="p.name" loading="lazy" />
-          @if (p.stockQty === 0) {
-            <span class="tag">Agotado</span>
-          } @else if (p.stockQty <= 5) {
-            <span class="tag tag-low">Quedan {{ p.stockQty }}</span>
-          }
-        </div>
-        <h3><a [routerLink]="['/products', p.id]">{{ p.name }}</a></h3>
-        <p class="brand">{{ p.brand }}</p>
-        <p class="price">{{ p.price | currency }}</p>
-        <p class="sizes">Tallas {{ p.sizes.join(', ') }}</p>
-      </article>
+@if (brands().length) {
+  <div class="brand-run" role="group" aria-labelledby="brand-title">
+    <button
+      type="button"
+      [attr.aria-pressed]="selectedBrands().length === 0"
+      (click)="selectedBrands.set([])"
+    >Todas</button>
+    @for (b of brands(); track b) {
+      <button
+        type="button"
+        [style.--box]="boxColor(b)"
+        [attr.aria-pressed]="selectedBrands().includes(b)"
+        (click)="toggleBrand(b)"
+      >{{ b }}</button>
     }
   </div>
+}
+
+@if (sizes().length) {
+  <div class="toolbar">
+    <fieldset class="sizes">
+      <legend>Talla</legend>
+      <label>
+        <input type="radio" name="size" value="" [checked]="!selectedSize()" (change)="selectedSize.set('')" />
+        <span>Todas</span>
+      </label>
+      @for (s of sizes(); track s) {
+        <label>
+          <input type="radio" name="size" [value]="s" [checked]="s === selectedSize()" (change)="selectedSize.set(s)" />
+          <span>{{ s }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <p class="count" role="status">
+      {{ visible().length === 1 ? '1 modelo' : visible().length + ' modelos' }}
+    </p>
+  </div>
+}
+
+@if (error()) {
+  <p class="form-error" role="alert">{{ error() }}</p>
+  <button type="button" (click)="load()">Reintentar</button>
+} @else if (loading()) {
+  <p>Cargando catálogo...</p>
+} @else if (products().length === 0) {
+  <p>Todavía no hay productos en el catálogo.</p>
+} @else if (visible().length === 0) {
+  <div class="empty">
+    @if (query().trim()) {
+      <p>No hay modelos que coincidan con «{{ query().trim() }}» y los filtros elegidos.</p>
+    } @else {
+      <p>No hay modelos para esa combinación de marca y talla.</p>
+    }
+    <button type="button" (click)="clearFilters()">Limpiar búsqueda y filtros</button>
+  </div>
+} @else {
+  <ul class="wall">
+    @for (p of visible(); track p.id) {
+      <li>
+        <a
+          [routerLink]="['/products', p.id]"
+          [queryParams]="selectedSize() ? { talla: selectedSize() } : null"
+        >
+          <app-shoe-box
+            [brand]="p.brand"
+            [name]="p.name"
+            [price]="p.price"
+            [imageUrl]="p.imageUrl"
+            [sizes]="p.sizes"
+            [size]="selectedSize()"
+            [stockQty]="p.stockQty"
+          />
+        </a>
+      </li>
+    }
+  </ul>
 }

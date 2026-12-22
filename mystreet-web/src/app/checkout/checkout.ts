@@ -6,10 +6,11 @@ import { Router, RouterLink } from '@angular/router';
 import { PAYMENT_LABELS, PaymentMethod } from '../models/order';
 import { CartService } from '../services/cart';
 import { OrderService } from '../services/order';
+import { ShoeBox } from '../shoe-box/shoe-box';
 
 @Component({
   selector: 'app-checkout',
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, ShoeBox],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })

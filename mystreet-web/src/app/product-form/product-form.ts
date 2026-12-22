@@ -10,6 +10,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductRequest } from '../models/product';
 import { ProductService } from '../services/product';
+import { ShoeBox } from '../shoe-box/shoe-box';
 
 const parseSizes = (raw: string): string[] => [
   ...new Set(
@@ -25,7 +26,7 @@ const sizesValidator = (control: AbstractControl): ValidationErrors | null =>
 
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ShoeBox],
   templateUrl: './product-form.html',
   styleUrl: './product-form.scss',
 })
@@ -51,6 +52,10 @@ export class ProductForm implements OnInit {
     sizes: ['', [sizesValidator]],
     stockQty: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
   });
+
+  previewSizes() {
+    return parseSizes(this.form.controls.sizes.value);
+  }
 
   ngOnInit() {
     this.productId = this.route.snapshot.paramMap.get('id');

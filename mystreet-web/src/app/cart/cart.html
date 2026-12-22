@@ -1,40 +1,54 @@
-<h2>Tu carrito</h2>
+<h1>Tu carrito</h1>
 
 @if (cart.cartItems().length === 0) {
-  <p>Tu carrito está vacío.</p>
-  <a routerLink="/">Ver catálogo</a>
+  <div class="empty">
+    <p>Todavía no has agregado ningún par.</p>
+    <a routerLink="/" class="button">Ver catálogo</a>
+  </div>
 } @else {
-  <ul class="cart-list">
-    @for (item of cart.cartItems(); track item.productId + '-' + item.size) {
-      <li class="cart-line">
-        <img [src]="item.imageUrl" [alt]="item.name" width="80" />
+  <div class="with-summary">
+    <ul class="cart-list">
+      @for (item of cart.cartItems(); track item.productId + '-' + item.size) {
+        <li class="cart-line">
+          <app-shoe-box aria-hidden="true" [mini]="true" [brand]="item.brand" [size]="item.size" />
 
-        <div class="info">
-          <a [routerLink]="['/products', item.productId]">{{ item.name }}</a>
-          <p>{{ item.brand }} · Talla {{ item.size }}</p>
-          <p>{{ item.price | currency }} c/u</p>
-        </div>
+          <div class="info">
+            <a [routerLink]="['/products', item.productId]">{{ item.name }}</a>
+            <p>{{ item.brand }}, talla {{ item.size }}</p>
+            <p>{{ item.price | currency }} el par</p>
+          </div>
 
-        <div class="qty">
-          <button type="button" aria-label="Quitar una unidad"
-                  (click)="cart.setQuantity(item.productId, item.size, item.quantity - 1)">−</button>
-          <span>{{ item.quantity }}</span>
-          <button type="button" aria-label="Agregar una unidad"
-                  [disabled]="item.quantity >= item.stockQty"
-                  (click)="cart.setQuantity(item.productId, item.size, item.quantity + 1)">+</button>
-        </div>
+          <div class="qty" role="group" [attr.aria-label]="'Cantidad de ' + item.name">
+            <button
+              type="button"
+              aria-label="Quitar una unidad"
+              (click)="cart.setQuantity(item.productId, item.size, item.quantity - 1)"
+            >−</button>
+            <span aria-live="polite">{{ item.quantity }}</span>
+            <button
+              type="button"
+              aria-label="Agregar una unidad"
+              [disabled]="item.quantity >= item.stockQty"
+              (click)="cart.setQuantity(item.productId, item.size, item.quantity + 1)"
+            >+</button>
+          </div>
 
-        <p class="line-total">{{ item.price * item.quantity | currency }}</p>
+          <p class="line-total">{{ item.price * item.quantity | currency }}</p>
 
-        <button type="button" (click)="cart.remove(item.productId, item.size)">Quitar</button>
-      </li>
-    }
-  </ul>
+          <button
+            type="button"
+            class="link"
+            [attr.aria-label]="'Quitar ' + item.name + ', talla ' + item.size"
+            (click)="cart.remove(item.productId, item.size)"
+          >Quitar</button>
+        </li>
+      }
+    </ul>
 
-  <p class="total"><strong>Total:</strong> {{ cart.total() | currency }}</p>
-
-  <div class="actions">
-    <button type="button" (click)="cart.clear()">Vaciar carrito</button>
-    <a routerLink="/checkout" class="button">Continuar al checkout</a>
+    <aside class="panel" aria-label="Total del carrito">
+      <p class="total"><span>Total</span> <strong>{{ cart.total() | currency }}</strong></p>
+      <a routerLink="/checkout" class="button">Continuar con el pedido</a>
+      <button type="button" class="link" (click)="cart.clear()">Vaciar carrito</button>
+    </aside>
   </div>
 }

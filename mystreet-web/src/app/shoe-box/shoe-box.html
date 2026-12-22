@@ -1,0 +1,40 @@
+<span class="tissue" aria-hidden="true"></span>
+<span class="lid" aria-hidden="true"></span>
+
+<span class="face">
+  @if (photo() && !mini()) {
+    <img [src]="photo()" alt="" loading="lazy" (error)="photo.set('')" />
+  }
+
+  @if (mini()) {
+    <span class="label label-mini">{{ size() }}</span>
+  } @else {
+    <span class="label">
+      <span class="top">
+        <span>{{ brand() }}</span>
+        @if (price() !== null) {
+          <span class="price">{{ price() | currency }}</span>
+        }
+      </span>
+
+      <span class="name">{{ name() }}</span>
+
+      @if (printSize() && size()) {
+        <span class="printed"><span>Talla</span> <strong>{{ size() }}</strong></span>
+      } @else {
+        <span class="run">
+          <span class="visually-hidden">Tallas</span>
+          @for (s of sizes(); track s) {
+            <span class="run-size" [class.on]="s === size()">{{ s }}</span>
+          }
+        </span>
+      }
+
+      @if (stockQty() === 0) {
+        <span class="stock-note out">Agotado</span>
+      } @else if (stockQty() !== null && stockQty()! <= 5) {
+        <span class="stock-note">{{ stockQty() === 1 ? 'Queda 1 par' : 'Quedan ' + stockQty() + ' pares' }}</span>
+      }
+    </span>
+  }
+</span>

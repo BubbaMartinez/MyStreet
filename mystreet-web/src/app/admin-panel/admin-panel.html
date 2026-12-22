@@ -1,6 +1,7 @@
-<h2>Panel de administración</h2>
-
-<a routerLink="/admin/products/new" class="button">+ Nuevo producto</a>
+<header class="page-head">
+  <h1>Productos</h1>
+  <a routerLink="/admin/products/new" class="button">Nuevo producto</a>
+</header>
 
 @if (message()) {
   <p class="notice" role="status">{{ message() }}</p>
@@ -12,13 +13,14 @@
 @if (loading()) {
   <p>Cargando productos...</p>
 } @else {
+  <div class="table-scroll">
   <table class="admin-table">
     <thead>
       <tr>
         <th>Producto</th>
         <th>Marca</th>
-        <th>Precio</th>
-        <th>Stock</th>
+        <th class="num">Precio</th>
+        <th class="num">Stock</th>
         <th>Tallas</th>
         <th>Acciones</th>
       </tr>
@@ -26,10 +28,10 @@
     <tbody>
       @for (p of products(); track p.id) {
         <tr>
-          <td>{{ p.name }}</td>
-          <td>{{ p.brand }}</td>
-          <td>{{ p.price | currency }}</td>
-          <td>{{ p.stockQty }}</td>
+          <td><strong>{{ p.name }}</strong></td>
+          <td><i class="swatch" [style.background]="boxColor(p.brand)"></i>{{ p.brand }}</td>
+          <td class="num">{{ p.price | currency }}</td>
+          <td class="num" [class.stock-out]="p.stockQty === 0">{{ p.stockQty }}</td>
           <td>{{ p.sizes.join(', ') }}</td>
           <td class="actions">
             <a [routerLink]="['/admin/products', p.id, 'edit']">Editar</a>
@@ -39,4 +41,5 @@
       }
     </tbody>
   </table>
+  </div>
 }

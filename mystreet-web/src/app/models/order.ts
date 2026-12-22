@@ -5,6 +5,10 @@ export const PAYMENT_LABELS: Record<string, string> = {
   MOCK_UPI: 'UPI simulado',
 };
 
+export const STATUS_LABELS: Record<string, string> = {
+  PLACED: 'Registrado',
+};
+
 export interface OrderItemRequest {
   productId: string;
   size: string;

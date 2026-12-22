@@ -1,40 +1,49 @@
-<h2>Checkout</h2>
+<h1>Confirmar pedido</h1>
 
 @if (cart.cartItems().length === 0) {
-  <p>Tu carrito está vacío.</p>
-  <a routerLink="/">Ver catálogo</a>
+  <div class="empty">
+    <p>Tu carrito está vacío, así que no hay nada que confirmar.</p>
+    <a routerLink="/" class="button">Ver catálogo</a>
+  </div>
 } @else {
-  <h3>Resumen</h3>
-  <ul class="summary">
-    @for (item of cart.cartItems(); track item.productId + '-' + item.size) {
-      <li>
-        <span>{{ item.name }} · Talla {{ item.size }} × {{ item.quantity }}</span>
-        <span>{{ item.price * item.quantity | currency }}</span>
-      </li>
-    }
-  </ul>
-  <p class="total"><strong>Total estimado:</strong> {{ cart.total() | currency }}</p>
-  <p class="hint">El total final lo confirma el servidor al crear el pedido.</p>
+  <div class="with-summary">
+    <form [formGroup]="form" (ngSubmit)="placeOrder()">
+      <fieldset class="payment">
+        <legend>¿Cómo quieres pagar?</legend>
+        @for (option of paymentOptions; track option[0]) {
+          <label>
+            <input type="radio" formControlName="paymentMethod" [value]="option[0]" />
+            {{ option[1] }}
+          </label>
+        }
+      </fieldset>
+      <p class="hint">El pago es simulado: no se realiza ningún cargo real.</p>
 
-  <form [formGroup]="form" (ngSubmit)="placeOrder()">
-    <fieldset>
-      <legend>Método de pago (simulado)</legend>
-      @for (option of paymentOptions; track option[0]) {
-        <label>
-          <input type="radio" formControlName="paymentMethod" [value]="option[0]" />
-          {{ option[1] }}
-        </label>
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }} <a routerLink="/cart">Volver al carrito</a></p>
       }
-    </fieldset>
-    <p class="hint">No se realiza ningún cargo real.</p>
 
-    @if (error()) {
-      <p class="form-error" role="alert">{{ error() }}</p>
-      <a routerLink="/cart">Volver al carrito</a>
-    }
+      <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Confirmando...' : 'Confirmar pedido' }}
+      </button>
+    </form>
 
-    <button type="submit" [disabled]="submitting()">
-      {{ submitting() ? 'Procesando...' : 'Confirmar pedido' }}
-    </button>
-  </form>
+    <aside class="panel" aria-labelledby="summary-title">
+      <h2 id="summary-title">Resumen</h2>
+      <ul class="lines">
+        @for (item of cart.cartItems(); track item.productId + '-' + item.size) {
+          <li>
+            <app-shoe-box aria-hidden="true" [mini]="true" [brand]="item.brand" [size]="item.size" />
+            <span>
+              <strong>{{ item.name }}</strong>
+              <small>Talla {{ item.size }}, {{ item.quantity === 1 ? '1 par' : item.quantity + ' pares' }}</small>
+            </span>
+            <span class="amount">{{ item.price * item.quantity | currency }}</span>
+          </li>
+        }
+      </ul>
+      <p class="total"><span>Total estimado</span> <strong>{{ cart.total() | currency }}</strong></p>
+      <p class="hint">El total final se calcula al crear el pedido.</p>
+    </aside>
+  </div>
 }
