@@ -5,10 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Product } from '../models/product';
 import { ProductService } from '../services/product';
 import { CartService } from '../services/cart';
+import { boxColor } from '../shoe-box/box-color';
+import { ShoeBox } from '../shoe-box/shoe-box';
 
 @Component({
   selector: 'app-product-detail',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, ShoeBox],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -26,8 +28,10 @@ export class ProductDetail implements OnInit {
   quantity = signal(1);
   added = signal(false);
 
-    onSizeChange(event: Event) {
-    this.selectedSize.set((event.target as HTMLSelectElement).value);
+  boxColor = boxColor;
+
+  onSizeChange(size: string) {
+    this.selectedSize.set(size);
     this.added.set(false);
   }
 
@@ -53,6 +57,9 @@ export class ProductDetail implements OnInit {
     this.productService.getById(id).subscribe({
       next: (data) => {
         this.product.set(data);
+        // Conserva la talla con la que se venía filtrando el catálogo.
+        const talla = this.route.snapshot.queryParamMap.get('talla');
+        if (talla && data.sizes.includes(talla)) this.selectedSize.set(talla);
         this.loading.set(false);
       },
       error: (err: HttpErrorResponse) => {

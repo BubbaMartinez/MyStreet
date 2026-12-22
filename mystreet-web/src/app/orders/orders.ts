@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Order, PAYMENT_LABELS } from '../models/order';
+import { Order, PAYMENT_LABELS, STATUS_LABELS } from '../models/order';
 import { OrderService } from '../services/order';
 
 @Component({
@@ -17,6 +17,7 @@ export class Orders implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
   paymentLabels = PAYMENT_LABELS;
+  statusLabels = STATUS_LABELS;
 
   ngOnInit() {
     this.orderService.mine().subscribe({

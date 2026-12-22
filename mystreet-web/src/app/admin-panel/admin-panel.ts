@@ -4,6 +4,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Product } from '../models/product';
 import { ProductService } from '../services/product';
+import { boxColor } from '../shoe-box/box-color';
 
 @Component({
   selector: 'app-admin-panel',
@@ -19,6 +20,7 @@ export class AdminPanel implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
   message = signal<string | null>(null);
+  boxColor = boxColor;
 
   ngOnInit() {
     if (this.route.snapshot.queryParamMap.has('saved')) {

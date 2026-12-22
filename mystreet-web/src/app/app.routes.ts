@@ -14,15 +14,15 @@ import { ProductForm } from './product-form/product-form';
 
 
 export const routes: Routes = [
-  { path: '', component: ProductList },
-  { path: 'products/:id', component: ProductDetail },
-  { path: 'cart', component: Cart },
-  { path: 'checkout', component: Checkout, canActivate: [authGuard] },
-  { path: 'login', component: Login },
-  { path: 'register', component: Register },
-  { path: 'orders', component: Orders, canActivate: [authGuard] },
-  { path: 'orders/:id', component: OrderDetail, canActivate: [authGuard] },
-  { path: 'admin', component: AdminPanel, canActivate: [adminGuard] },
-  { path: 'admin/products/new', component: ProductForm, canActivate: [adminGuard] },
-  { path: 'admin/products/:id/edit', component: ProductForm, canActivate: [adminGuard] },
+  { path: '', title: 'Catálogo | MyStreeT', component: ProductList },
+  { path: 'products/:id', title: 'Producto | MyStreeT', component: ProductDetail },
+  { path: 'cart', title: 'Carrito | MyStreeT', component: Cart },
+  { path: 'checkout', title: 'Confirmar pedido | MyStreeT', component: Checkout, canActivate: [authGuard] },
+  { path: 'login', title: 'Iniciar sesión | MyStreeT', component: Login },
+  { path: 'register', title: 'Crear cuenta | MyStreeT', component: Register },
+  { path: 'orders', title: 'Mis pedidos | MyStreeT', component: Orders, canActivate: [authGuard] },
+  { path: 'orders/:id', title: 'Pedido | MyStreeT', component: OrderDetail, canActivate: [authGuard] },
+  { path: 'admin', title: 'Productos | MyStreeT', component: AdminPanel, canActivate: [adminGuard] },
+  { path: 'admin/products/new', title: 'Nuevo producto | MyStreeT', component: ProductForm, canActivate: [adminGuard] },
+  { path: 'admin/products/:id/edit', title: 'Editar producto | MyStreeT', component: ProductForm, canActivate: [adminGuard] },
 ];

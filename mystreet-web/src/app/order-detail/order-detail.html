@@ -1,26 +1,32 @@
-<a routerLink="/orders">← Mis pedidos</a>
+<a routerLink="/orders" class="back">Volver a mis pedidos</a>
 
 @if (loading()) {
   <p>Cargando pedido...</p>
 } @else if (error()) {
-  <p>{{ error() }}</p>
+  <p class="form-error" role="alert">{{ error() }}</p>
 } @else if (order(); as o) {
   @if (justPlaced()) {
-    <p class="thanks" role="status">¡Gracias por tu compra! Tu pedido fue registrado.</p>
+    <p class="notice" role="status">Pedido registrado. Gracias por tu compra.</p>
   }
 
-  <h2>Pedido {{ o.id.slice(0, 8) }}</h2>
-  <p>{{ o.createdAt | date: 'medium' }} · Estado: {{ o.status }}</p>
-  <p>Pago: {{ paymentLabels[o.paymentMethod] ?? o.paymentMethod }}</p>
+  <h1>Pedido {{ o.id.slice(0, 8) }}</h1>
+  <dl class="facts">
+    <div><dt>Fecha</dt><dd>{{ o.createdAt | date: 'd MMM y, HH:mm' : undefined : 'es' }}</dd></div>
+    <div><dt>Estado</dt><dd>{{ statusLabels[o.status] ?? o.status }}</dd></div>
+    <div><dt>Pago</dt><dd>{{ paymentLabels[o.paymentMethod] ?? o.paymentMethod }}</dd></div>
+  </dl>
 
   <ul class="lines">
     @for (item of o.items; track item.productId + '-' + item.size) {
       <li>
-        <span>{{ item.productName }} · Talla {{ item.size }} × {{ item.quantity }}</span>
-        <span>{{ item.lineTotal | currency }}</span>
+        <span>
+          <strong>{{ item.productName }}</strong>
+          <small>Talla {{ item.size }}, {{ item.quantity === 1 ? '1 par' : item.quantity + ' pares' }}</small>
+        </span>
+        <span class="amount">{{ item.lineTotal | currency }}</span>
       </li>
     }
   </ul>
 
-  <p class="total"><strong>Total:</strong> {{ o.total | currency }}</p>
+  <p class="total"><span>Total</span> <strong>{{ o.total | currency }}</strong></p>
 }

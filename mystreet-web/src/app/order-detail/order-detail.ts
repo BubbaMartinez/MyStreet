@@ -2,7 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Order, PAYMENT_LABELS } from '../models/order';
+import { Order, PAYMENT_LABELS, STATUS_LABELS } from '../models/order';
 import { OrderService } from '../services/order';
 
 @Component({
@@ -20,6 +20,7 @@ export class OrderDetail implements OnInit {
   error = signal<string | null>(null);
   justPlaced = signal(false);
   paymentLabels = PAYMENT_LABELS;
+  statusLabels = STATUS_LABELS;
 
   ngOnInit() {
     this.justPlaced.set(this.route.snapshot.queryParamMap.has('placed'));

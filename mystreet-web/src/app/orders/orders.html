@@ -1,20 +1,22 @@
-<h2>Mis pedidos</h2>
+<h1>Mis pedidos</h1>
 
 @if (loading()) {
   <p>Cargando pedidos...</p>
 } @else if (error()) {
-  <p>{{ error() }}</p>
+  <p class="form-error" role="alert">{{ error() }}</p>
 } @else if (orders().length === 0) {
-  <p>Todavía no tienes pedidos.</p>
-  <a routerLink="/">Ir al catálogo</a>
+  <div class="empty">
+    <p>Todavía no tienes pedidos. Cuando confirmes uno, lo verás aquí.</p>
+    <a routerLink="/" class="button">Ver catálogo</a>
+  </div>
 } @else {
   <ul class="orders">
     @for (o of orders(); track o.id) {
       <li>
         <a [routerLink]="['/orders', o.id]">Pedido {{ o.id.slice(0, 8) }}</a>
-        <span>{{ o.createdAt | date: 'medium' }}</span>
+        <span>{{ o.createdAt | date: 'd MMM y, HH:mm' : undefined : 'es' }}</span>
         <span>{{ paymentLabels[o.paymentMethod] ?? o.paymentMethod }}</span>
-        <span>{{ o.status }}</span>
+        <span>{{ statusLabels[o.status] ?? o.status }}</span>
         <strong>{{ o.total | currency }}</strong>
       </li>
     }
