@@ -1,7 +1,7 @@
 # MyStreeT (Foundation) — Sneaker Shopping Web Application
 
-> **Versión de entrega:** `v1.0.0`. Los tres sprints están completados y la interfaz tiene su diseño final (ver secciones 3.10 y 8).
-> Los hitos anteriores se conservan en las etiquetas `sprint-2` y `sprint-3`.
+> **Versión de entrega:** `v1.0.1`. Los tres sprints están completados y la interfaz tiene su diseño final (ver secciones 3.10 y 8). Esta versión añade a `v1.0.0` los scripts de base de datos para PostgreSQL (carpeta `database/`).
+> Los hitos anteriores se conservan en las etiquetas `sprint-2`, `sprint-3` y `v1.0.0`.
 
 ## 1. Descripción del proyecto
 
@@ -72,7 +72,7 @@ MyStreeT es una aplicación web full-stack de tienda de sneakers que demuestra f
 - **Mitigación de diferencias de dialecto:** los identificadores son UUID generados por JPA (`@GeneratedValue`), de modo que el mismo seed funciona en ambos motores sin depender de funciones SQL propias de PostgreSQL.
 - **Trade-offs:**
   - Agiliza el desarrollo temprano, pero las consultas deben validarse contra PostgreSQL antes del cierre.
-  - En `prod` el esquema se gestiona con `ddl-auto: update`, suficiente para este alcance; un entorno real usaría migraciones versionadas (Flyway o Liquibase).
+  - En `prod` el esquema puede crearse con los scripts de `database/` o dejarse a `ddl-auto: update`, suficiente para este alcance; un entorno real usaría migraciones versionadas (Flyway o Liquibase).
 
 ### 3.7 Filtros del catálogo con JPA Specifications
 
@@ -137,6 +137,7 @@ MyStreet/
 │       ├── register/      # Registro (Reactive Forms)
 │       ├── admin-panel/   # Panel de administración: tabla de productos
 │       └── product-form/  # Alta y edición de productos (Reactive Forms)
+├── database/              # Scripts SQL de PostgreSQL: creación de la base, esquema y seed
 ├── postman/               # Colección de Postman (27 solicitudes con pruebas automáticas)
 ├── .vscode/tasks.json     # Tareas de arranque: backend, frontend y "dev: all"
 └── README.md
@@ -155,7 +156,7 @@ MyStreet/
 
 **Orden de ejecución**
 
-1. **Base de datos:** H2 se levanta sola con el perfil `dev` (perfil activo por defecto). Para PostgreSQL, crea la base `mystreet` y arranca con el perfil `prod`.
+1. **Base de datos:** H2 se levanta sola con el perfil `dev` (perfil activo por defecto). Para PostgreSQL, ejecuta en orden los scripts de [`database/`](database/README.md) (`00_create_database.sql`, `01_schema.sql` y `02_seed.sql`) y arranca con el perfil `prod`.
 
 2. **Backend (Spring Boot)** desde `mystreet-backend/`:
 
@@ -167,7 +168,7 @@ MyStreet/
 
    Para el perfil `prod`, define `DB_URL`, `DB_USER` y `DB_PASSWORD` y añade `-Dspring-boot.run.profiles=prod`. Define también `JWT_SECRET` (mínimo 32 caracteres): en `dev` se usa un valor por defecto que no debe reutilizarse fuera del desarrollo.
 
-3. **Seed de datos:** se carga automáticamente al arrancar (es idempotente):
+3. **Seed de datos:** se carga automáticamente al arrancar (es idempotente). `database/02_seed.sql` contiene los mismos datos para PostgreSQL; si ya lo ejecutaste, el backend no los duplica:
    - Administrador de desarrollo: `admin@mystreet.com` / `Admin123!` (`is_admin = true`).
    - 8 sneakers iniciales con imágenes de relleno (`placehold.co`), que la interfaz sustituye por la caja del color de la marca.
 
@@ -242,7 +243,7 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 - **Concurrencia y SLAs locales:** `OrderConcurrencyTest` lanza 10 pedidos simultáneos de 1 unidad sobre un producto con 5 en stock y verifica que se aceptan exactamente 5, se rechazan 5 (409) y el stock final es 0. El SLA de < 1 s por llamada API lo comprueba cada solicitud de la colección: en la última ejecución el tiempo máximo fue de 85 ms. La carga inicial < 5 s en `localhost` se comprueba manualmente.
 - **Frontend:** `npm run lint` y `npm run build` terminan sin errores. La búsqueda y los filtros se comprobaron en un navegador automatizado, en tamaños de escritorio y móvil y con respuestas simuladas de la API: selección y deselección de varias marcas, combinación con talla y texto, y limpieza de filtros.
 - **Limitación conocida:** `ng test` no compila todavía, porque varios `.spec.ts` generados por Angular CLI importan nombres que ya no existen (por ejemplo, `Auth` en lugar de `AuthService`).
-- **Flujo Git:** rama `main` estable, desarrollo en ramas `feature/*`, revisión mediante Pull Requests y etiquetas para los hitos (`sprint-2`, `sprint-3` y `v1.0.0`).
+- **Flujo Git:** rama `main` estable, desarrollo en ramas `feature/*`, revisión mediante Pull Requests y etiquetas para los hitos (`sprint-2`, `sprint-3`, `v1.0.0` y `v1.0.1`).
 
 ## 8. Plan por sprints
 
@@ -252,6 +253,7 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | **Sprint 2** | Registro y login con JWT y BCrypt, `isAdmin`, interceptor y guards, `CartService` en `localStorage` con página de carrito, validación de entradas y protección de endpoints de administración. | ✅ Completado |
 | **Sprint 3** | `POST /api/orders` con decremento de stock, `GET /api/orders/mine`, checkout con pago simulado, panel admin, colección Postman, pruebas ≥ 60 % y README final. | ✅ Completado |
 | **Cierre (`v1.0.0`)** | ESLint, diseño final de la interfaz con cajas por marca, búsqueda y selección de varias marcas en el catálogo, logo en todas las páginas y documentación de entrega. | ✅ Completado |
+| **Scripts de base de datos (`v1.0.1`)** | Scripts de PostgreSQL en `database/`: creación de la base, esquema y datos iniciales. | ✅ Completado |
 
 ## 9. Registro de uso de IA generativa (prompts)
 
@@ -262,3 +264,4 @@ La documentación interactiva está disponible en Swagger UI una vez iniciado el
 | Sprint 2 | Claude | Backend, frontend y pruebas | Diseño e implementación de la autenticación JWT con Spring Security (registro, login, filtro y reglas por rol), pruebas unitarias con Mockito, y en Angular `AuthService`, interceptor, login y registro con Reactive Forms, guards, barra de navegación y `CartService` con página de carrito; apoyo para diagnosticar errores de pruebas y de ejecución. |
 | Sprint 3 | Claude | Backend, frontend, pruebas y documentación | Pedidos en el backend con precios del servidor y descuento atómico de stock, regla de borrado de productos con pedidos, pruebas unitarias, de integración y de concurrencia; en Angular, checkout, detalle y lista de pedidos, y panel de administración con formulario de alta y edición; colección de Postman; análisis de la cobertura de JaCoCo; apoyo para diagnosticar errores de compilación, de Git y de ejecución. |
 | Cierre | Claude | Frontend y documentación | Rediseño de todas las pantallas con el skill `frontend-design` (concepto de caja de zapatillas y color por marca); a partir de la revisión del resultado: marcas en lugar de tallas como selector principal, selección múltiple, barra de búsqueda, unificación de tamaños e integración del logo; comprobaciones en navegador, actualización del README y preparación de la versión de entrega. |
+| Scripts de base de datos | Claude | Base de datos y documentación | Creación de los scripts SQL de PostgreSQL (esquema y seed) a partir de las entidades JPA y de `DataSeeder`, comprobación en PostgreSQL 16 y actualización de este README. |
